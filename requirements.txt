@@ -1,0 +1,6 @@
+networkx
+matplotlib
+# 可选：GUI 拖拽支持
+# tkinterdnd2
+# 测试
+# pytest

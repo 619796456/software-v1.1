@@ -13,6 +13,7 @@ except ModuleNotFoundError:  # 可选依赖
 from tkinter.scrolledtext import ScrolledText
 
 from analyzer.analyzer import analyze_config, summarize_network_state
+from analyzer.baseline import check_baseline
 from analyzer.parser import parse_device_text
 from analyzer.report import write_html_report, write_text_report
 from analyzer.visualize import build_topology, draw_topology
@@ -23,7 +24,6 @@ class NetworkAnalyzerGUI:
         self.root = root
         self.root.title("网络配置智能分析与可视化工具")
         self.root.geometry("1200x860")
-        self.root.geometry("1050x740")
 
         self.current_file: Path | None = None
         self.last_payload: dict | None = None
@@ -44,13 +44,7 @@ class NetworkAnalyzerGUI:
     def _build_ui(self) -> None:
         style = ttk.Style()
         style.configure("Card.TLabelframe", background="#ffffff")
-
         self.vendor_var = tk.StringVar(value="auto")
-        self.report_dir_var = tk.StringVar(value=str(Path.home() / "Desktop"))
-
-        self._build_ui()
-
-    def _build_ui(self) -> None:
         top = ttk.Frame(self.root, padding=10)
         top.pack(fill=tk.X)
 
@@ -238,6 +232,7 @@ class NetworkAnalyzerGUI:
             },
             "summary": summary,
             "findings": findings,
+            "baseline": check_baseline(text, parsed.vendor),
             "topology": topology,
         }
         self.last_parsed = parsed

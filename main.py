@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from analyzer.analyzer import analyze_config, summarize_network_state
+from analyzer.baseline import check_baseline
 from analyzer.parser import parse_device_text
 from analyzer.report import write_html_report, write_text_report
 from analyzer.visualize import build_topology
@@ -41,6 +42,7 @@ def build_payload(device_name: str, text: str, vendor: str | None = None) -> dic
         },
         "summary": summary,
         "findings": findings,
+        "baseline": check_baseline(text, parsed.vendor),
         "topology": topology,
     }
 
@@ -63,7 +65,11 @@ def main() -> None:
     if not args.device_name or not args.config_file or not args.output:
         raise SystemExit("CLI 模式下必须提供 --device-name --config-file --output")
 
-    text = Path(args.config_file).read_text(encoding="utf-8")
+    raw = Path(args.config_file).read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("gb18030", errors="replace")
     vendor = None if args.vendor == "auto" else args.vendor
     payload = build_payload(device_name=args.device_name, text=text, vendor=vendor)
     Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
