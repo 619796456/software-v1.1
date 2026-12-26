@@ -93,7 +93,10 @@ class NetworkAnalyzerGUI:
         ttk.Button(btns, text="生成报告(TXT+HTML)", command=self.export_report).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="显示拓扑", command=self.show_topology).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="在线采集(SSH)", command=self.collect_online).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="一键体验示例", command=self.load_example).pack(side=tk.LEFT, padx=4)
 
+        ttk.Label(self.root, text="离线用法：上传/粘贴配置 → 解析分析 → 生成报告。在线用法：点在线采集(SSH) 连设备自动拉配置。数据全程本地处理，不上传。",
+                  foreground="#455a64").pack(anchor=tk.W, padx=12)
         kpi = ttk.Frame(self.root, padding=(10, 6))
         kpi.pack(fill=tk.X)
         self._build_kpi(kpi, "接口总数", self.kpi_interface_var).pack(side=tk.LEFT, padx=4)
@@ -325,7 +328,7 @@ class NetworkAnalyzerGUI:
         self.kpi_finding_var.set(str(len(payload.get("findings", []))))
         _bs = {"pass": "通过", "fail": "不通过", "unknown": "未检测到"}
         for b in payload.get("baseline", []):
-            self.baseline_tree.insert("", tk.END, values=(b.get("name"), _bs.get(b.get("status"), b.get("status")), b.get("detail")))
+            self.baseline_tree.insert("", tk.END, values=(b.get("name"), _bs.get(b.get("status"), b.get("status")), (b.get("detail") or "") + (("｜整改：" + b["remediation"]) if b.get("remediation") else "")))
         for tree in (self.interface_tree, self.neighbor_tree, self.finding_tree, self.baseline_tree):
             for i, item in enumerate(tree.get_children()):
                 if i % 2:
@@ -384,6 +387,13 @@ class NetworkAnalyzerGUI:
             messagebox.showwarning("分析完成", f"识别厂商: {payload['parsed']['vendor']}，发现 {len(payload['findings'])} 条异常/提示。")
         else:
             messagebox.showinfo("分析完成", f"识别厂商: {payload['parsed']['vendor']}，未发现异常。")
+
+    def load_example(self) -> None:
+        example = ("sysname Station-R1\ntelnet server enable\nuser-interface vty 0 4\n protocol inbound all\n"
+                   " idle-timeout 0\nsnmp-agent community public read\nlocal-user admin password cipher xxx\n"
+                   "interface GigabitEthernet0/0/1\n ip address 10.0.0.1 255.255.255.0\n")
+        self.input_text.delete("1.0", tk.END); self.input_text.insert(tk.END, example)
+        self.analyze_text()
 
     def collect_online(self) -> None:
         win = tk.Toplevel(self.root); win.title("在线采集 (SSH 只读)"); win.geometry("380x300")

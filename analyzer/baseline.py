@@ -5,8 +5,25 @@ import re
 # 工控网安全基线检查（v1.2）
 # 结果三档：pass 通过 / fail 不通过 / unknown 未检测到（文本中未看到，可能未配置或不在本份文本中）
 
+REMEDIATION = {
+    "Telnet 关闭": "建议关闭 Telnet 只开 SSH。华为: undo telnet server enable；思科: transport input ssh。执行前备份配置，确认 SSH 可登录再关 Telnet，避免锁死设备。",
+    "SSH 版本": "建议升级 SSHv2。华为: ssh server version 2；思科: ip ssh version 2。",
+    "SSH 源地址限制": "建议用 ACL 只允许运维网段登录。华为: ssh server acl <acl>；思科: access-class <acl> in。",
+    "SNMP 版本": "建议升级 SNMPv3 并删除默认 community。华为: undo snmp-agent community public；思科: no snmp-server community public。",
+    "Syslog 日志服务器": "建议配置日志服务器。华为: info-center loghost <IP>；思科: logging host <IP>。",
+    "操作审计": "建议开启命令审计/AAA accounting，记录谁在何时改了什么。",
+    "密码复杂度策略": "建议开启密码复杂度：长度、大小写、数字、特殊字符。",
+    "密码过期策略": "建议设置密码有效期，如 90 天。",
+    "登录失败锁定": "建议设置失败锁定，如 5 次失败锁定 10 分钟。",
+    "登录超时退出": "建议 idle-timeout 5~10 分钟，避免会话长期挂着。",
+    "三权分立账户": "建议分设管理员/审计员/操作员账户，权限分离。",
+    "默认弱口令账户": "建议删除默认账户或改强口令。",
+    "NTP 时间同步": "建议配置 NTP，保证日志时间准确。",
+    "登录提示 Banner": "建议配置登录提示：未经授权禁止访问，操作将被记录。",
+}
+
 def _item(name, status, detail):
-    return {"name": name, "status": status, "detail": detail}
+    return {"name": name, "status": status, "detail": detail, "remediation": REMEDIATION.get(name, "") if status != "pass" else ""}
 
 def check_baseline(text: str, vendor: str = "unknown") -> list[dict]:
     lower = text.lower()
