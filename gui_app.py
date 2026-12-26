@@ -65,6 +65,9 @@ class NetworkAnalyzerGUI:
         self.kpi_baseline_var = tk.StringVar(value="-")
 
         self._build_ui()
+        self.root.bind("<Control-o>", lambda e: self.upload_file())
+        self.root.bind("<Control-Return>", lambda e: self.analyze_text())
+        self.root.bind("<Control-e>", lambda e: self.export_report())
 
     def _build_ui(self) -> None:
         style = ttk.Style()
@@ -152,8 +155,8 @@ class NetworkAnalyzerGUI:
         paned.add(output_frame, weight=1)
 
 
-        hint = "安全声明：本工具仅本地解析文本，不执行配置、不调用外部命令、不访问网络。"
-        ttk.Label(self.root, text=hint, foreground="#1565c0").pack(anchor=tk.W, padx=12, pady=(0, 8))
+        self.status_var = tk.StringVar(value="就绪 ｜ 安全声明：仅本地解析，不执行配置、不访问网络")
+        ttk.Label(self.root, textvariable=self.status_var, foreground="#1565c0").pack(anchor=tk.W, padx=12, pady=(0, 8))
 
     def _build_tree(self, parent, columns: tuple[str, ...], headings: tuple[str, ...]) -> ttk.Treeview:
         frame = ttk.Frame(parent)
@@ -322,7 +325,15 @@ class NetworkAnalyzerGUI:
         _bs = {"pass": "通过", "fail": "不通过", "unknown": "未检测到"}
         for b in payload.get("baseline", []):
             self.baseline_tree.insert("", tk.END, values=(b.get("name"), _bs.get(b.get("status"), b.get("status")), b.get("detail")))
+        for tree in (self.interface_tree, self.neighbor_tree, self.finding_tree, self.baseline_tree):
+            for i, item in enumerate(tree.get_children()):
+                if i % 2:
+                    tree.item(item, tags=("odd",))
+            tree.tag_configure("odd", background="#eceff1")
         _passed = sum(1 for b in payload.get("baseline", []) if b.get("status") == "pass")
+        _failed = sum(1 for b in payload.get("baseline", []) if b.get("status") == "fail")
+        if hasattr(self, "status_var"):
+            self.status_var.set(f"分析完成 ｜ 厂商 {payload['parsed']['vendor']} ｜ 异常 {len(payload.get('findings', []))} 条 ｜ 基线 通过 {_passed} / 不通过 {_failed}")
         self.kpi_baseline_var.set(f"{_passed}/{len(payload.get('baseline', []))}")
 
     def _render_overview(self, payload: dict) -> None:
