@@ -67,11 +67,11 @@ class NetworkAnalyzerGUI:
         self._build_ui()
         try:
             style = ttk.Style()
-            style.configure("Treeview", font=(UI_FONT, 11), rowheight=34)
+            style.configure("Treeview", font=(UI_FONT, 12), rowheight=40)
             style.configure("Treeview.Heading", font=(UI_FONT, 11, "bold"))
             style.configure("TNotebook.Tab", font=(UI_FONT, 11, "bold"), padding=(18, 10))
-            style.configure("TButton", font=(UI_FONT, 11), padding=(12, 7))
-            style.configure("TLabel", font=(UI_FONT, 11))
+            style.configure("TButton", font=(UI_FONT, 13, "bold"), padding=(16, 10))
+            style.configure("TLabel", font=(UI_FONT, 12))
         except Exception:
             pass
         self.root.bind("<Control-o>", lambda e: self.upload_file())
@@ -104,7 +104,7 @@ class NetworkAnalyzerGUI:
         ttk.Button(btns, text="在线采集(SSH)", command=self.collect_online).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="一键体验示例", command=self.load_example).pack(side=tk.LEFT, padx=4)
 
-        ttk.Label(self.root, text="离线用法：上传/粘贴配置 → 解析分析 → 生成报告。在线用法：点在线采集(SSH) 连设备自动拉配置。数据全程本地处理，不上传。",
+        ttk.Label(self.root, text="① 导入配置（离线粘贴/上传，或在线SSH采集） → ② 解析分析 → ③ 看结论与基线 → ④ 生成报告。数据全程本地处理，不上传。",
                   foreground="#455a64").pack(anchor=tk.W, padx=12)
         kpi = ttk.Frame(self.root, padding=(10, 6))
         kpi.pack(fill=tk.X)
