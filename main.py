@@ -63,7 +63,11 @@ def main() -> None:
     if not args.device_name or not args.config_file or not args.output:
         raise SystemExit("CLI 模式下必须提供 --device-name --config-file --output")
 
-    text = Path(args.config_file).read_text(encoding="utf-8")
+    raw = Path(args.config_file).read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("gb18030", errors="replace")
     vendor = None if args.vendor == "auto" else args.vendor
     payload = build_payload(device_name=args.device_name, text=text, vendor=vendor)
     Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

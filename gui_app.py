@@ -23,7 +23,6 @@ class NetworkAnalyzerGUI:
         self.root = root
         self.root.title("网络配置智能分析与可视化工具")
         self.root.geometry("1200x860")
-        self.root.geometry("1050x740")
 
         self.current_file: Path | None = None
         self.last_payload: dict | None = None
@@ -44,13 +43,7 @@ class NetworkAnalyzerGUI:
     def _build_ui(self) -> None:
         style = ttk.Style()
         style.configure("Card.TLabelframe", background="#ffffff")
-
         self.vendor_var = tk.StringVar(value="auto")
-        self.report_dir_var = tk.StringVar(value=str(Path.home() / "Desktop"))
-
-        self._build_ui()
-
-    def _build_ui(self) -> None:
         top = ttk.Frame(self.root, padding=10)
         top.pack(fill=tk.X)
 
