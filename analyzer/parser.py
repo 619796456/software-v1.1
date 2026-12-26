@@ -33,12 +33,9 @@ def detect_vendor(text: str) -> str:
     lower = text.lower()
     if "huawei" in lower or "display current-configuration" in lower:
         return "huawei"
-    if "h3c" in lower or "system-view" in lower:
+    if "h3c" in lower:
         return "h3c"
-    if "cisco" in lower or "show running-config" in lower or "router bgp" in lower:
-        return "cisco"
-
-    if "router bgp" in lower or "ip ospf" in lower:
+    if "cisco" in lower or "show running-config" in lower or "router bgp" in lower or "ip ospf" in lower:
         return "cisco"
     if "vrrp vrid" in lower or "undo shutdown" in lower:
         return "huawei"

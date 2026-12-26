@@ -23,10 +23,15 @@
 - 可视化：拓扑图中文标签（节点、接口、IP、邻居状态）
 - 报告：导出 TXT + HTML 报告，默认目录可设为桌面
 
+## 安装
+
+```bash
+pip install -r requirements.txt
+```
+
 ## 运行方式
 
 ### 1) GUI 模式（推荐，厂商自动识别）
-### 1) GUI 模式（推荐）
 
 ```bash
 python main.py --gui
