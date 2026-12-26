@@ -106,6 +106,9 @@ class NetworkAnalyzerGUI:
 
         ttk.Label(self.root, text="① 导入配置（离线粘贴/上传，或在线SSH采集） → ② 解析分析 → ③ 看结论与基线 → ④ 生成报告。数据全程本地处理，不上传。",
                   foreground="#455a64").pack(anchor=tk.W, padx=12)
+        self.conclusion_var = tk.StringVar(value="尚未分析：导入配置后点解析分析，或点一键体验示例")
+        self.conclusion_label = tk.Label(self.root, textvariable=self.conclusion_var, font=(UI_FONT, 14, "bold"), bg="#eff6ff", fg="#172b4d", anchor="w", padx=14, pady=10)
+        self.conclusion_label.pack(fill=tk.X, padx=12, pady=(4, 0))
         kpi = ttk.Frame(self.root, padding=(10, 6))
         kpi.pack(fill=tk.X)
         self._build_kpi(kpi, "接口总数", self.kpi_interface_var).pack(side=tk.LEFT, padx=4)
