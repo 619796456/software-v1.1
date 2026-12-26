@@ -11,6 +11,28 @@ except ModuleNotFoundError:  # 可选依赖
     DND_FILES = None
     TkinterDnD = None
 from tkinter.scrolledtext import ScrolledText
+from tkinter import font as tkfont
+
+def _pick_font(candidates, size=10, bold=False):
+    try:
+        available = set(tkfont.families())
+    except Exception:
+        available = set()
+    for name in candidates:
+        if name in available:
+            return (name, size, "bold") if bold else (name, size)
+    return ("TkDefaultFont", size, "bold") if bold else ("TkDefaultFont", size)
+
+UI_FONT = lambda s=10, b=False: _pick_font(["Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "PingFang SC"], s, b)
+MONO_FONT = lambda s=10: _pick_font(["Consolas", "DejaVu Sans Mono", "Noto Sans Mono CJK SC", "Courier New"], s)
+
+def _desktop_dir():
+    for name in ("Desktop", "桌面"):
+        d = Path.home() / name
+        if d.is_dir():
+            return str(d)
+    return str(Path.home())
+
 
 from analyzer.analyzer import analyze_config, summarize_network_state
 from analyzer.baseline import check_baseline
@@ -23,7 +45,9 @@ class NetworkAnalyzerGUI:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("网络配置智能分析与可视化工具")
-        self.root.geometry("1200x860")
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.root.geometry(f"{min(1280, int(sw*0.92))}x{min(860, int(sh*0.9))}")
+        self.root.minsize(900, 600)
 
         self.current_file: Path | None = None
         self.last_payload: dict | None = None
@@ -31,13 +55,14 @@ class NetworkAnalyzerGUI:
 
         self.device_var = tk.StringVar(value="设备-1")
         self.detected_vendor_var = tk.StringVar(value="未识别")
-        self.report_dir_var = tk.StringVar(value=str(Path.home() / "Desktop"))
+        self.report_dir_var = tk.StringVar(value=_desktop_dir())
 
         self.kpi_interface_var = tk.StringVar(value="0")
         self.kpi_bgp_var = tk.StringVar(value="0/0")
         self.kpi_ospf_var = tk.StringVar(value="0/0")
         self.kpi_route_var = tk.StringVar(value="0")
         self.kpi_finding_var = tk.StringVar(value="0")
+        self.kpi_baseline_var = tk.StringVar(value="-")
 
         self._build_ui()
 
@@ -55,15 +80,7 @@ class NetworkAnalyzerGUI:
 
         ttk.Label(top, text="报告路径:").grid(row=0, column=4, sticky=tk.W, padx=4)
         ttk.Entry(top, textvariable=self.report_dir_var, width=48).grid(row=0, column=5, sticky=tk.W, padx=4)
-        ttk.Entry(top, textvariable=self.device_var, width=22).grid(row=0, column=1, sticky=tk.W, padx=4)
-
-        ttk.Label(top, text="厂商:").grid(row=0, column=2, sticky=tk.W, padx=4)
-        ttk.Combobox(top, textvariable=self.vendor_var, values=["auto", "huawei", "h3c", "cisco"], width=10).grid(
-            row=0, column=3, sticky=tk.W, padx=4
-        )
-
-        ttk.Label(top, text="报告路径:").grid(row=0, column=4, sticky=tk.W, padx=4)
-        ttk.Entry(top, textvariable=self.report_dir_var, width=40).grid(row=0, column=5, sticky=tk.W, padx=4)
+        ttk.Combobox(top, textvariable=self.vendor_var, values=["auto", "huawei", "h3c", "cisco"], width=10).grid(row=0, column=7, sticky=tk.W, padx=4)
         ttk.Button(top, text="选择目录", command=self.choose_report_dir).grid(row=0, column=6, padx=4)
 
         btns = ttk.Frame(self.root, padding=(10, 0))
@@ -80,14 +97,13 @@ class NetworkAnalyzerGUI:
         self._build_kpi(kpi, "OSPF(总/正常)", self.kpi_ospf_var).pack(side=tk.LEFT, padx=4)
         self._build_kpi(kpi, "总路由", self.kpi_route_var).pack(side=tk.LEFT, padx=4)
         self._build_kpi(kpi, "异常条目", self.kpi_finding_var).pack(side=tk.LEFT, padx=4)
+        self._build_kpi(kpi, "基线通过", self.kpi_baseline_var).pack(side=tk.LEFT, padx=4)
 
-        paned = ttk.Panedwindow(self.root, orient=tk.VERTICAL)
+        paned = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
         paned.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
 
         io_frame = ttk.LabelFrame(paned, text="配置文本输入（可粘贴 / 拖拽txt / 点击上传）", padding=8)
-        io_frame = ttk.LabelFrame(self.root, text="配置文本（可直接粘贴）", padding=8)
-        io_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
-        self.input_text = ScrolledText(io_frame, wrap=tk.WORD, height=14, font=("Consolas", 10))
+        self.input_text = ScrolledText(io_frame, wrap=tk.WORD, height=14, font=MONO_FONT(10))
         self.input_text.pack(fill=tk.BOTH, expand=True)
         if DND_FILES and hasattr(self.input_text, "drop_target_register"):
             self.input_text.drop_target_register(DND_FILES)
@@ -98,8 +114,8 @@ class NetworkAnalyzerGUI:
         self.output_tabs = ttk.Notebook(output_frame)
         self.output_tabs.pack(fill=tk.BOTH, expand=True)
 
-        self.overview_text = ScrolledText(self.output_tabs, wrap=tk.WORD, height=10, font=("Consolas", 10))
-        self.overview_text.tag_configure("title", foreground="#0d47a1", font=("Microsoft YaHei", 11, "bold"))
+        self.overview_text = ScrolledText(self.output_tabs, wrap=tk.WORD, height=10, font=MONO_FONT(10))
+        self.overview_text.tag_configure("title", foreground="#0d47a1", font=UI_FONT(11, True))
         self.overview_text.tag_configure("ok", foreground="#2e7d32")
         self.overview_text.tag_configure("warn", foreground="#ef6c00")
         self.overview_text.tag_configure("bad", foreground="#c62828")
@@ -126,12 +142,15 @@ class NetworkAnalyzerGUI:
         )
         self.output_tabs.add(self.finding_tree.master, text="异常提示")
 
+        self.baseline_tree = self._build_tree(
+            self.output_tabs,
+            columns=("name", "status", "detail"),
+            headings=("检查项", "结果", "说明"),
+        )
+        self.output_tabs.add(self.baseline_tree.master, text="基线检查")
+
         paned.add(output_frame, weight=1)
 
-        result_frame = ttk.LabelFrame(self.root, text="分析结果", padding=8)
-        result_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
-        self.result_text = ScrolledText(result_frame, wrap=tk.WORD, height=14, font=("Consolas", 10))
-        self.result_text.pack(fill=tk.BOTH, expand=True)
 
         hint = "安全声明：本工具仅本地解析文本，不执行配置、不调用外部命令、不访问网络。"
         ttk.Label(self.root, text=hint, foreground="#1565c0").pack(anchor=tk.W, padx=12, pady=(0, 8))
@@ -150,7 +169,7 @@ class NetworkAnalyzerGUI:
 
     def _build_kpi(self, parent: ttk.Frame, title: str, value_var: tk.StringVar) -> ttk.Frame:
         frame = ttk.LabelFrame(parent, text=title, padding=(8, 4))
-        ttk.Label(frame, textvariable=value_var, foreground="#1b5e20", font=("Microsoft YaHei", 12, "bold")).pack()
+        ttk.Label(frame, textvariable=value_var, foreground="#1b5e20", font=UI_FONT(12, True)).pack()
         return frame
 
     def choose_report_dir(self) -> None:
@@ -241,7 +260,7 @@ class NetworkAnalyzerGUI:
         return payload
 
     def _refresh_tables(self, payload: dict) -> None:
-        for tree in (self.interface_tree, self.neighbor_tree, self.finding_tree):
+        for tree in (self.interface_tree, self.neighbor_tree, self.finding_tree, self.baseline_tree):
             for item in tree.get_children():
                 tree.delete(item)
 
@@ -300,6 +319,11 @@ class NetworkAnalyzerGUI:
         )
         self.kpi_route_var.set(str(summary.get("routing", {}).get("total", 0)))
         self.kpi_finding_var.set(str(len(payload.get("findings", []))))
+        _bs = {"pass": "通过", "fail": "不通过", "unknown": "未检测到"}
+        for b in payload.get("baseline", []):
+            self.baseline_tree.insert("", tk.END, values=(b.get("name"), _bs.get(b.get("status"), b.get("status")), b.get("detail")))
+        _passed = sum(1 for b in payload.get("baseline", []) if b.get("status") == "pass")
+        self.kpi_baseline_var.set(f"{_passed}/{len(payload.get('baseline', []))}")
 
     def _render_overview(self, payload: dict) -> None:
         parsed = payload["parsed"]
@@ -348,19 +372,6 @@ class NetworkAnalyzerGUI:
             messagebox.showwarning("分析完成", f"识别厂商: {payload['parsed']['vendor']}，发现 {len(payload['findings'])} 条异常/提示。")
         else:
             messagebox.showinfo("分析完成", f"识别厂商: {payload['parsed']['vendor']}，未发现异常。")
-        output = {
-            "设备": payload["parsed"]["device_name"],
-            "厂商": payload["parsed"]["vendor"],
-            "状态汇总": payload["summary"],
-            "异常提示": payload["findings"],
-        }
-        self.result_text.delete("1.0", tk.END)
-        self.result_text.insert(tk.END, json.dumps(output, ensure_ascii=False, indent=2))
-
-        if payload["findings"]:
-            messagebox.showwarning("分析完成", f"发现 {len(payload['findings'])} 条异常/非标准化提示，已高亮输出。")
-        else:
-            messagebox.showinfo("分析完成", "未发现异常。")
 
     def export_report(self) -> None:
         try:
@@ -393,7 +404,6 @@ class NetworkAnalyzerGUI:
             messagebox.showerror("拓扑绘制失败", f"{exc}\n请在本地安装: pip install matplotlib networkx")
         except Exception as exc:  # 防止点击无反应
             messagebox.showerror("拓扑绘制失败", f"发生异常: {exc}")
-        draw_topology(self.last_parsed, show=True)
 
 
 def run_gui() -> None:
