@@ -92,6 +92,7 @@ class NetworkAnalyzerGUI:
         ttk.Button(btns, text="解析分析", command=self.analyze_text).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="生成报告(TXT+HTML)", command=self.export_report).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="显示拓扑", command=self.show_topology).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="在线采集(SSH)", command=self.collect_online).pack(side=tk.LEFT, padx=4)
 
         kpi = ttk.Frame(self.root, padding=(10, 6))
         kpi.pack(fill=tk.X)
@@ -383,6 +384,27 @@ class NetworkAnalyzerGUI:
             messagebox.showwarning("分析完成", f"识别厂商: {payload['parsed']['vendor']}，发现 {len(payload['findings'])} 条异常/提示。")
         else:
             messagebox.showinfo("分析完成", f"识别厂商: {payload['parsed']['vendor']}，未发现异常。")
+
+    def collect_online(self) -> None:
+        win = tk.Toplevel(self.root); win.title("在线采集 (SSH 只读)"); win.geometry("380x300")
+        fields = {}
+        for i, (label, default, show) in enumerate([("设备IP", "", ""), ("端口", "22", ""), ("用户名", "", ""), ("密码", "", "*")]):
+            ttk.Label(win, text=label).grid(row=i, column=0, padx=10, pady=8, sticky=tk.W)
+            var = tk.StringVar(value=default); fields[label] = var
+            ttk.Entry(win, textvariable=var, show=show, width=28).grid(row=i, column=1, padx=10, pady=8)
+        ttk.Label(win, text="厂商").grid(row=4, column=0, padx=10, pady=8, sticky=tk.W)
+        vendor_var = tk.StringVar(value="huawei")
+        ttk.Combobox(win, textvariable=vendor_var, values=["huawei", "h3c", "cisco"], width=25).grid(row=4, column=1, padx=10, pady=8)
+        def _run():
+            try:
+                from analyzer.collector import collect_via_ssh
+                text = collect_via_ssh(fields["设备IP"].get().strip(), fields["用户名"].get().strip(),
+                                       fields["密码"].get(), vendor_var.get(), port=int(fields["端口"].get() or 22))
+            except Exception as exc:
+                messagebox.showerror("采集失败", str(exc)); return
+            self.input_text.delete("1.0", tk.END); self.input_text.insert(tk.END, text)
+            win.destroy(); self.analyze_text()
+        ttk.Button(win, text="连接并采集", command=_run).grid(row=5, column=0, columnspan=2, pady=14)
 
     def export_report(self) -> None:
         try:
