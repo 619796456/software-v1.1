@@ -6,9 +6,9 @@ import re
 # 结果三档：pass 通过 / fail 不通过 / unknown 未检测到（文本中未看到，可能未配置或不在本份文本中）
 
 REMEDIATION = {
-    "Telnet 关闭": "建议关闭 Telnet 只开 SSH。华为: undo telnet server enable；思科: transport input ssh。执行前备份配置，确认 SSH 可登录再关 Telnet，避免锁死设备。",
+    "Telnet 关闭": "⚠ 防锁死顺序：①先开 SSH 并新开窗口验证能登录 ②备份配置 ③再关 Telnet。华为: undo telnet server enable；思科: transport input ssh。回滚: 华为 telnet server enable / 思科 transport input telnet。",
     "SSH 版本": "建议升级 SSHv2。华为: ssh server version 2；思科: ip ssh version 2。",
-    "SSH 源地址限制": "建议用 ACL 只允许运维网段登录。华为: ssh server acl <acl>；思科: access-class <acl> in。",
+    "SSH 源地址限制": "⚠ 先把自己当前 IP 加入放行名单再启用 ACL，否则会把自己锁在外面。华为: ssh server acl <acl>；思科: access-class <acl> in。回滚: undo ssh server acl / no access-class。",
     "SNMP 版本": "建议升级 SNMPv3 并删除默认 community。华为: undo snmp-agent community public；思科: no snmp-server community public。",
     "Syslog 日志服务器": "建议配置日志服务器。华为: info-center loghost <IP>；思科: logging host <IP>。",
     "操作审计": "建议开启命令审计/AAA accounting，记录谁在何时改了什么。",

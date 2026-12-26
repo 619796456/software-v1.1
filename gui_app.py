@@ -155,6 +155,18 @@ class NetworkAnalyzerGUI:
             headings=("检查项", "结果", "说明"),
         )
         self.output_tabs.add(self.baseline_tree.master, text="基线检查")
+        self._baseline_tip = tk.Label(self.root, text="", background="#fff8e1", relief="solid", borderwidth=1, wraplength=520, justify="left")
+        def _tip_show(event):
+            row = self.baseline_tree.identify_row(event.y)
+            if row:
+                vals = self.baseline_tree.item(row, "values")
+                if len(vals) >= 3 and "整改" in str(vals[2]):
+                    self._baseline_tip.config(text="⚠ " + str(vals[2]))
+                    self._baseline_tip.place(x=event.x_root - self.root.winfo_rootx() + 12, y=event.y_root - self.root.winfo_rooty() + 12)
+                    return
+            self._baseline_tip.place_forget()
+        self.baseline_tree.bind("<Motion>", _tip_show)
+        self.baseline_tree.bind("<Leave>", lambda e: self._baseline_tip.place_forget())
 
         paned.add(output_frame, weight=1)
 
