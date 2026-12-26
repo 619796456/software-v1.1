@@ -31,7 +31,7 @@ class ParsedConfig:
 
 def detect_vendor(text: str) -> str:
     lower = text.lower()
-    if "huawei" in lower or "display current-configuration" in lower:
+    if "huawei" in lower or "display current-configuration" in lower or "stelnet" in lower or "sysname" in lower or "info-center loghost" in lower:
         return "huawei"
     if "h3c" in lower:
         return "h3c"
