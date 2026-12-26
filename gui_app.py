@@ -65,6 +65,15 @@ class NetworkAnalyzerGUI:
         self.kpi_baseline_var = tk.StringVar(value="-")
 
         self._build_ui()
+        try:
+            style = ttk.Style()
+            style.configure("Treeview", font=(UI_FONT, 11), rowheight=34)
+            style.configure("Treeview.Heading", font=(UI_FONT, 11, "bold"))
+            style.configure("TNotebook.Tab", font=(UI_FONT, 11, "bold"), padding=(18, 10))
+            style.configure("TButton", font=(UI_FONT, 11), padding=(12, 7))
+            style.configure("TLabel", font=(UI_FONT, 11))
+        except Exception:
+            pass
         self.root.bind("<Control-o>", lambda e: self.upload_file())
         self.root.bind("<Control-Return>", lambda e: self.analyze_text())
         self.root.bind("<Control-e>", lambda e: self.export_report())
@@ -110,7 +119,7 @@ class NetworkAnalyzerGUI:
         paned.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
 
         io_frame = ttk.LabelFrame(paned, text="配置文本输入（可粘贴 / 拖拽txt / 点击上传）", padding=8)
-        self.input_text = ScrolledText(io_frame, wrap=tk.WORD, height=14, font=MONO_FONT(10))
+        self.input_text = ScrolledText(io_frame, wrap=tk.WORD, height=14, font=UI_FONT(12))
         self.input_text.pack(fill=tk.BOTH, expand=True)
         if DND_FILES and hasattr(self.input_text, "drop_target_register"):
             self.input_text.drop_target_register(DND_FILES)
@@ -121,7 +130,7 @@ class NetworkAnalyzerGUI:
         self.output_tabs = ttk.Notebook(output_frame)
         self.output_tabs.pack(fill=tk.BOTH, expand=True)
 
-        self.overview_text = ScrolledText(self.output_tabs, wrap=tk.WORD, height=10, font=MONO_FONT(10))
+        self.overview_text = ScrolledText(self.output_tabs, wrap=tk.WORD, height=10, font=UI_FONT(12))
         self.overview_text.tag_configure("title", foreground="#0d47a1", font=UI_FONT(11, True))
         self.overview_text.tag_configure("ok", foreground="#2e7d32")
         self.overview_text.tag_configure("warn", foreground="#ef6c00")
@@ -348,6 +357,9 @@ class NetworkAnalyzerGUI:
             tree.tag_configure("odd", background="#eceff1")
         _passed = sum(1 for b in payload.get("baseline", []) if b.get("status") == "pass")
         _failed = sum(1 for b in payload.get("baseline", []) if b.get("status") == "fail")
+        _conc = f"结论：基线通过 {_passed} 项、不通过 {_failed} 项、异常提示 {len(payload.get('findings', []))} 条。" + ("建议优先处理不通过项，整改前备份并确认登录方式。" if _failed else "未发现基线不通过项。")
+        if hasattr(self, "summary_text"):
+            self.overview_text.insert(tk.END, "\n" + _conc + "\n")
         if hasattr(self, "status_var"):
             self.status_var.set(f"分析完成 ｜ 厂商 {payload['parsed']['vendor']} ｜ 异常 {len(payload.get('findings', []))} 条 ｜ 基线 通过 {_passed} / 不通过 {_failed}")
         self.kpi_baseline_var.set(f"{_passed}/{len(payload.get('baseline', []))}")
