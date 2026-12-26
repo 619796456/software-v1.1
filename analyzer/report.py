@@ -40,6 +40,13 @@ def build_html_report(payload: dict) -> str:
 
     basic, interfaces, protocol, routing = _summary_blocks(summary)
 
+    baseline = payload.get("baseline", [])
+    _bs = {"pass": "通过", "fail": "不通过", "unknown": "未检测到"}
+    baseline_rows = "\n".join(
+        f"<tr><td>{b.get('name','-')}</td><td>{_bs.get(b.get('status'), b.get('status','-'))}</td><td>{b.get('detail','-')}</td></tr>"
+        for b in baseline
+    ) or "<tr><td colspan='3'>未执行基线检查。</td></tr>"
+
     finding_rows = "\n".join(
         f"""
         <tr>
@@ -102,7 +109,7 @@ def build_html_report(payload: dict) -> str:
       </tbody>
     </table>
 
-    <h2>拓扑摘要</h2>
+    <h2>安全基线检查（工控网）</h2><table><thead><tr><th>检查项</th><th>结果</th><th>说明</th></tr></thead><tbody>{baseline_rows}</tbody></table><h2>拓扑摘要</h2>
     <div class='card'>
       <div class='muted'>节点数: {len(topology.get('nodes', []))} ｜ 链路数: {len(topology.get('links', []))}</div>
       <div class='muted' style='margin-top:6px'>提示：完整拓扑明细请查看 JSON 输出中的 <code>topology.nodes</code> 与 <code>topology.links</code>。</div>
@@ -146,6 +153,10 @@ def build_text_report(payload: dict) -> str:
             lines.append(f"{i}. [{finding.get('severity', 'low')}] {finding.get('type')}: {finding.get('message')}")
     else:
         lines.append("无异常")
+    lines += ["", "[安全基线检查（工控网）]"]
+    _bs = {"pass": "通过", "fail": "不通过", "unknown": "未检测到"}
+    for b in payload.get("baseline", []):
+        lines.append(f"- {b.get('name')}: {_bs.get(b.get('status'), b.get('status'))}（{b.get('detail')}）")
     return "\n".join(lines)
 
 

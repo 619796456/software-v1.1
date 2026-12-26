@@ -23,10 +23,15 @@
 - 可视化：拓扑图中文标签（节点、接口、IP、邻居状态）
 - 报告：导出 TXT + HTML 报告，默认目录可设为桌面
 
+## 安装
+
+```bash
+pip install -r requirements.txt
+```
+
 ## 运行方式
 
 ### 1) GUI 模式（推荐，厂商自动识别）
-### 1) GUI 模式（推荐）
 
 ```bash
 python main.py --gui
@@ -55,3 +60,11 @@ python main.py \
 ```bash
 pytest -q
 ```
+
+## v1.2 更新说明
+
+- 新增工控网安全基线检查（`analyzer/baseline.py`），结果分三档：通过 / 不通过 / 未检测到（文本中未看到，可能未配置或不在本份文本中，不误报为未配置）。
+- 检查项：Telnet 关闭只开 SSH、SSH 版本、SSH 源地址 ACL、SNMP 版本（v1/v2c 及默认 community 告警）、Syslog 日志服务器、操作审计、密码复杂度、密码过期、登录失败锁定、登录超时退出（建议 ≤10 分钟）、三权分立账户（管理员/审计/操作）、默认弱口令账户、NTP 时间同步、登录 Banner。
+- 基线结果进入 JSON 输出（`baseline` 字段）、TXT 与 HTML 报告。
+- 修复：GUI 重复定义的 `_build_ui`；厂商识别 `system-view` 误判 H3C 及重复判断；配置文件读取兼容 GBK/GB18030 编码。
+- 新增 `requirements.txt` 与安装说明。
