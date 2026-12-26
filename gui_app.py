@@ -407,7 +407,11 @@ class NetworkAnalyzerGUI:
 
 
 def run_gui() -> None:
-    root = TkinterDnD.Tk() if TkinterDnD else tk.Tk()
+    try:
+        import ttkbootstrap as tb
+        root = tb.Window(themename="flatly")
+    except Exception:
+        root = TkinterDnD.Tk() if TkinterDnD else tk.Tk()
     app = NetworkAnalyzerGUI(root)
     _ = app
     root.mainloop()

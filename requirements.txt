@@ -4,3 +4,4 @@ matplotlib
 # tkinterdnd2
 # 测试
 # pytest
+ttkbootstrap  # 可选：UI 主题美化，缺失时自动降级原生主题
